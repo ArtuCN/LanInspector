@@ -10,7 +10,8 @@ int main() {
     }
 
     populate_network_interface(ifaddr, &route);
-    std::vector<struct in_addr> hosts =
+
+    std::vector<Host> hosts =
         get_network_hosts(
             route.interface.ip,
             route.interface.netmask

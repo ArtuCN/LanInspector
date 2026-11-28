@@ -1,7 +1,7 @@
 
 #include "../lib/LanInspector.hpp"
 
-bool arp(std::vector<struct in_addr> *hosts, struct DefaultRoute *route) {
+bool arp(std::vector<Host> *hosts, struct DefaultRoute *route) {
     if (hosts == nullptr || route == nullptr)
         return false;
 
@@ -9,6 +9,17 @@ bool arp(std::vector<struct in_addr> *hosts, struct DefaultRoute *route) {
 
     if (sockfd < 0)
         return false;
+
+    std::vector<Frame> arps;
+
+    for (size_t i = 0; i < hosts->size(); i++) {
+        arps.push_back(
+            create_arp_request(route->interface, (*hosts)[i].ip)
+        );
+    }
+    for (size_t i = 0; i < arps.size(); i++) {
+        send_arp_request(sockfd, &route->interface,  &arps[i]);
+    }
 
     // 1. Creazione dei frame
     // 2. Invio delle richieste
@@ -132,11 +143,13 @@ int receive_arp_response() {
 }
 
 
-std::vector<struct in_addr> get_network_hosts(
+//tutti i possibili hosts che possono esistere vengono ottenuti con questa funzione
+
+std::vector<Host> get_network_hosts(
     struct in_addr ip,
     struct in_addr netmask
 ) {
-    std::vector<struct in_addr> hosts;
+    std::vector<Host> hosts;
 
     uint32_t local_ip = ntohl(ip.s_addr);
     uint32_t mask = ntohl(netmask.s_addr);
@@ -152,7 +165,12 @@ std::vector<struct in_addr> get_network_hosts(
         struct in_addr host{};
         host.s_addr = htonl(addr);
 
-        hosts.push_back(host);
+        Host new_host{};
+
+        new_host.ip = host;
+        new_host.status = HostStatus::PENDING;
+
+        hosts.push_back(new_host);
     }
 
     return hosts;

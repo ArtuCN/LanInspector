@@ -21,6 +21,13 @@
 #include <netinet/if_ether.h>
 #include <iostream>
 
+
+enum class HostStatus {
+    PENDING,
+    ACTIVE,
+    TIMEOUT
+};
+
 struct NetworkInterface {
     std::string name;
     struct in_addr ip{};
@@ -28,6 +35,11 @@ struct NetworkInterface {
     std::array<unsigned char, 6> mac{};
 
     void print() const;
+};
+
+struct Host {
+    struct in_addr ip;
+    HostStatus status;
 };
 
 struct DefaultRoute {
@@ -48,15 +60,6 @@ struct sockaddr_in *populate_network_interface(
 int get_router_interface_name(struct DefaultRoute *route);
 
 // arp.cpp
-std::vector<struct in_addr> get_network_hosts(
-    struct in_addr ip,
-    struct in_addr netmask
-);
-
-bool arp(
-    std::vector<struct in_addr> *hosts,
-    struct DefaultRoute *route
-);
 
 int open_arp_socket();
 
@@ -73,4 +76,14 @@ int send_arp_request(
 
 int receive_arp_response();
 
+
+std::vector<Host> get_network_hosts(
+    struct in_addr ip,
+    struct in_addr netmask
+);
+
+bool arp(
+    std::vector<Host> *hosts,
+    struct DefaultRoute *route
+);
 #endif
