@@ -18,12 +18,18 @@ bool arp(std::vector<Host> *hosts, struct DefaultRoute *route) {
         );
     }
     for (size_t i = 0; i < arps.size(); i++) {
-        send_arp_request(sockfd, &route->interface,  &arps[i]);
+        int res = send_arp_request(sockfd, &route->interface,  &arps[i]);
+        if (res < 0) {
+            perror("send arp request has failed");
+            close(sockfd);
+            return false ;
+        }
     }
 
-    // 1. Creazione dei frame
-    // 2. Invio delle richieste
-    // 3. Ricezione delle risposte
+    if (receive_arp_response(sockfd, hosts, 10000) < 0) {
+        close(sockfd);
+        return false;
+    }
 
     close(sockfd);
 
@@ -136,9 +142,106 @@ int open_arp_socket()
     return sockfd;
 }
 
+int receive_arp_response(
+    int sockfd,
+    std::vector<Host>* hosts,
+    int timeout_ms
+) {
 
-int receive_arp_response() {
-    // TODO: implementare la ricezione delle risposte ARP.
+    if (sockfd < 0 || hosts == nullptr)
+        return -1;
+
+    auto deadline =
+        std::chrono::steady_clock::now() +
+        std::chrono::milliseconds(timeout_ms);
+
+    struct pollfd pfd{};
+    pfd.fd = sockfd;
+    pfd.events = POLLIN;
+
+    while (true) {
+        Frame response{};
+        auto now = std::chrono::steady_clock::now();
+        int remaining = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now).count();
+        if (remaining <= 0)
+            break ;
+        int ready = poll(&pfd, 1, remaining);
+        std::cout << "[DEBUG] poll() = " << ready << std::endl;
+        if (ready == 0)
+            break;
+
+        if (ready < 0) {
+            perror("poll");
+            return -1;
+        }
+    
+        ssize_t received = recvfrom(
+            sockfd,
+            &response,
+            sizeof(response),
+            0,
+            nullptr,
+            nullptr
+        );
+        std::cout << "[DEBUG] Pacchetto ricevuto: "
+          << received << " bytes" << std::endl;
+        if (received < 0) {
+            if (errno == EINTR)
+                continue;
+
+            perror("recvfrom");
+            return -1;
+        }
+
+        if (received < static_cast<ssize_t>(sizeof(Frame)))
+            continue;
+
+        char sender_ip_str[INET_ADDRSTRLEN];
+
+        inet_ntop(
+            AF_INET,
+            response.arp.arp_spa,
+            sender_ip_str,
+            sizeof(sender_ip_str)
+        );
+
+        if (std::string(sender_ip_str) == "10.186.167.167") {
+            std::cout << "[DEBUG] Ricevuto pacchetto da "
+                    << sender_ip_str << std::endl;
+        }
+        if (ntohs(response.arp.arp_op) != ARPOP_REPLY)
+            continue;
+        if (ntohs(response.ethernet.h_proto) != ETH_P_ARP)
+            continue;
+        if (response.arp.arp_pln != sizeof(struct in_addr))
+            continue;
+        if (ntohs(response.arp.arp_hrd) != ARPHRD_ETHER)
+            continue;
+        if (ntohs(response.arp.arp_pro) != ETH_P_IP)
+            continue;
+        if (response.arp.arp_hln != ETH_ALEN)
+            continue;
+        struct in_addr sender_ip{};
+
+        memcpy(
+            &sender_ip.s_addr,
+            response.arp.arp_spa,
+            sizeof(sender_ip.s_addr)
+        );
+        for (Host& host : *hosts) {
+            if (host.ip.s_addr == sender_ip.s_addr) {
+                host.status = HostStatus::ACTIVE;
+                break;
+            }
+        }
+
+
+    }
+    for (Host& host : *hosts) {
+        if (host.status == HostStatus::PENDING) {
+            host.status = HostStatus::TIMEOUT;
+        }
+    }
     return 0;
 }
 

@@ -21,7 +21,18 @@ int main() {
         freeifaddrs(ifaddr);
         return 1;
     }
+    for (const Host& host : hosts) {
+        char ip[INET_ADDRSTRLEN];
+        inet_ntop(AF_INET, &host.ip, ip, sizeof(ip));
 
+        if (std::string(ip) != "10.186.167.167")
+            continue;
+
+        if (host.status == HostStatus::TIMEOUT)
+            continue;
+
+        std::cout << ip << " - ACTIVE\n";
+    }
     freeifaddrs(ifaddr);
 
     return 0;

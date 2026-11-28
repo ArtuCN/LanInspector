@@ -20,7 +20,9 @@
 #include <net/if.h>
 #include <netinet/if_ether.h>
 #include <iostream>
-
+#include <poll.h>
+#include <chrono>
+#include <cerrno>
 
 enum class HostStatus {
     PENDING,
@@ -74,8 +76,11 @@ int send_arp_request(
     const Frame *frame
 );
 
-int receive_arp_response();
-
+int receive_arp_response(
+    int sockfd,
+    std::vector<Host>* hosts,
+    int timeout_ms
+);
 
 std::vector<Host> get_network_hosts(
     struct in_addr ip,
