@@ -26,7 +26,7 @@ bool arp(std::vector<Host> *hosts, struct DefaultRoute *route) {
         }
     }
 
-    if (receive_arp_response(sockfd, hosts, 10000) < 0) {
+    if (receive_arp_response(sockfd, hosts, 5000) < 0) {
         close(sockfd);
         return false;
     }
@@ -196,6 +196,10 @@ int receive_arp_response(
         if (received < static_cast<ssize_t>(sizeof(Frame)))
             continue;
 
+        std::cout << "[DEBUG] ARP OP: "
+                << ntohs(response.arp.arp_op)
+                << std::endl;
+
         char sender_ip_str[INET_ADDRSTRLEN];
 
         inet_ntop(
@@ -204,6 +208,11 @@ int receive_arp_response(
             sender_ip_str,
             sizeof(sender_ip_str)
         );
+
+        std::cout << "[DEBUG] Sender IP: "
+                << sender_ip_str
+                << std::endl;
+
 
         if (std::string(sender_ip_str) == "10.186.167.167") {
             std::cout << "[DEBUG] Ricevuto pacchetto da "
@@ -230,6 +239,8 @@ int receive_arp_response(
         );
         for (Host& host : *hosts) {
             if (host.ip.s_addr == sender_ip.s_addr) {
+                std::cout << "[DEBUG] Host ACTIVE: "
+                  << sender_ip_str << std::endl;
                 host.status = HostStatus::ACTIVE;
                 break;
             }
