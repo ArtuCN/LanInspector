@@ -93,4 +93,10 @@ bool arp(
     std::vector<Host> *hosts,
     struct DefaultRoute *route
 );
+
+//capture
+ssize_t capture_packet(int sockfd, unsigned char *buffer, size_t buffer_size);
+int open_capture_socket(const NetworkInterface &interface);
+
+
 #endif

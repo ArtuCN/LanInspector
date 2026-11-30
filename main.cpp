@@ -49,6 +49,19 @@ int main() {
             std::cout << "LOCAL\n";
 
     }
+    unsigned char buffer[65536];
+    int fd = open_capture_socket(route.interface);
+
+    if (fd >= 0) {
+        ssize_t size = capture_packet(fd, buffer, sizeof(buffer));
+        if (size < 0)
+            perror("capture_packet");
+        else
+            std::cout << "Received " << size << " byte\n";
+        close(fd);
+
+    }
+
     freeifaddrs(ifaddr);
 
     return 0;
