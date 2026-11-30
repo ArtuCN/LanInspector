@@ -3,6 +3,7 @@
 int main() {
     struct ifaddrs *ifaddr = nullptr;
     struct DefaultRoute route;
+    struct in_addr gateway_ip;
 
     if (getifaddrs(&ifaddr) == -1) {
         perror("getifaddrs");
@@ -21,14 +22,32 @@ int main() {
         freeifaddrs(ifaddr);
         return 1;
     }
-    for (const Host& host : hosts) {
+
+    if (inet_pton(AF_INET, route.gateway.c_str(), &gateway_ip) != 1) {
+        std::cerr << "Invalid gateway IP\n";
+        return 1;
+    }
+
+    for (Host& host : hosts) {
         char ip[INET_ADDRSTRLEN];
         inet_ntop(AF_INET, &host.ip, ip, sizeof(ip));
 
-        if (host.status == HostStatus::TIMEOUT)
+        if (host.ip.s_addr == route.interface.ip.s_addr)
+            host.status = HostStatus::LOCAL;
+        else if (host.status == HostStatus::TIMEOUT)
             continue;
+        else if (host.ip.s_addr == gateway_ip.s_addr)
+            host.status = HostStatus::ROUTER;
 
-        std::cout << ip << " - ACTIVE\n";
+        std::cout << ip << " - ";
+
+        if (host.status == HostStatus::ROUTER)
+            std::cout << "ROUTER\n";
+        else if (host.status == HostStatus::ACTIVE)
+            std::cout << "ACTIVE\n";
+        else if (host.status == HostStatus::LOCAL)
+            std::cout << "LOCAL\n";
+
     }
     freeifaddrs(ifaddr);
 

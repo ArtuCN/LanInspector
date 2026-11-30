@@ -254,9 +254,6 @@ std::vector<Host> get_network_hosts(
 
     for (uint32_t addr = network + 1; addr < broadcast; addr++) {
 
-        if (addr == local_ip)
-            continue;
-
         struct in_addr host{};
         host.s_addr = htonl(addr);
 

@@ -27,7 +27,9 @@
 enum class HostStatus {
     PENDING,
     ACTIVE,
-    TIMEOUT
+    TIMEOUT,
+    ROUTER,
+    LOCAL
 };
 
 struct NetworkInterface {
