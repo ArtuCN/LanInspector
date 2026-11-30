@@ -166,7 +166,6 @@ int receive_arp_response(
         if (remaining <= 0)
             break ;
         int ready = poll(&pfd, 1, remaining);
-        std::cout << "[DEBUG] poll() = " << ready << std::endl;
         if (ready == 0)
             break;
 
@@ -183,8 +182,6 @@ int receive_arp_response(
             nullptr,
             nullptr
         );
-        std::cout << "[DEBUG] Pacchetto ricevuto: "
-          << received << " bytes" << std::endl;
         if (received < 0) {
             if (errno == EINTR)
                 continue;
@@ -196,10 +193,6 @@ int receive_arp_response(
         if (received < static_cast<ssize_t>(sizeof(Frame)))
             continue;
 
-        std::cout << "[DEBUG] ARP OP: "
-                << ntohs(response.arp.arp_op)
-                << std::endl;
-
         char sender_ip_str[INET_ADDRSTRLEN];
 
         inet_ntop(
@@ -208,16 +201,6 @@ int receive_arp_response(
             sender_ip_str,
             sizeof(sender_ip_str)
         );
-
-        std::cout << "[DEBUG] Sender IP: "
-                << sender_ip_str
-                << std::endl;
-
-
-        if (std::string(sender_ip_str) == "10.186.167.167") {
-            std::cout << "[DEBUG] Ricevuto pacchetto da "
-                    << sender_ip_str << std::endl;
-        }
         if (ntohs(response.arp.arp_op) != ARPOP_REPLY)
             continue;
         if (ntohs(response.ethernet.h_proto) != ETH_P_ARP)
@@ -239,8 +222,6 @@ int receive_arp_response(
         );
         for (Host& host : *hosts) {
             if (host.ip.s_addr == sender_ip.s_addr) {
-                std::cout << "[DEBUG] Host ACTIVE: "
-                  << sender_ip_str << std::endl;
                 host.status = HostStatus::ACTIVE;
                 break;
             }
