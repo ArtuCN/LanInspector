@@ -33,7 +33,10 @@ int main() {
         inet_ntop(AF_INET, &host.ip, ip, sizeof(ip));
 
         if (host.ip.s_addr == route.interface.ip.s_addr)
+        {
             host.status = HostStatus::LOCAL;
+            host.mac = route.interface.mac;
+        }
         else if (host.status == HostStatus::TIMEOUT)
             continue;
         else if (host.ip.s_addr == gateway_ip.s_addr)
