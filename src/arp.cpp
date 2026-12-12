@@ -223,6 +223,7 @@ int receive_arp_response(
         for (Host& host : *hosts) {
             if (host.ip.s_addr == sender_ip.s_addr) {
                 host.status = HostStatus::ACTIVE;
+                memcpy(host.mac.data(), response.arp.arp_sha, host.mac.size());
                 break;
             }
         }

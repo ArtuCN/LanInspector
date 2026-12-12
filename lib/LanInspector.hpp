@@ -43,6 +43,7 @@ struct NetworkInterface {
 
 struct Host {
     struct in_addr ip;
+    std::array<unsigned char, 6> mac{};
     HostStatus status;
 };
 

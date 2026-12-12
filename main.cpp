@@ -40,6 +40,15 @@ int main() {
             host.status = HostStatus::ROUTER;
 
         std::cout << ip << " - ";
+        
+        for (size_t i = 0; i < host.mac.size(); i++) {
+            printf("%02X", host.mac[i]);
+
+            if (i < host.mac.size() - 1)
+                printf(":");
+        }
+
+        std::cout << " - ";
 
         if (host.status == HostStatus::ROUTER)
             std::cout << "ROUTER\n";
